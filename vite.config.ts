@@ -285,6 +285,8 @@ function aiProxyPlugin(mode: string) {
       server.middlewares.use(aiProxyMiddleware);
     },
   };
+}
+
 // The watcher hands its ignore functions native paths, with either separator; path.relative
 // compares them case-insensitively on Windows.
 function isInClaudeFolder(file: string): boolean {
