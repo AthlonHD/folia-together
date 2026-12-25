@@ -31,6 +31,7 @@ import { FOLIUM_PANEL_TAB_PREFIX, FoliumPanelTabBody, useFoliumPanelTabs } from 
 import { countRender } from '../dev/renderCount';
 import { useAppViewStore } from '../stores/useAppViewStore';
 import { openScratchpadQueueCanvas } from '../stores/useScratchpadStore';
+import { getEditableLocalSongId, openLocalSongEditor } from './app/local-song-edit/localSongEdit';
 
 // src/components/UnifiedPanel.tsx
 // The playing page's panel: which tabs there are for the playing song, and what each one is given.
@@ -250,6 +251,7 @@ const UnifiedPanel: React.FC<UnifiedPanelProps> = ({
         ? t(likeAvailability.reason.key, likeAvailability.reason.params)
         : undefined;
     const likeDisabled = likeAvailability.disabled;
+    const editableLocalSongId = getEditableLocalSongId(currentSong);
 
     const foliumTabs = useFoliumPanelTabs();
     const tabs: { id: PanelTab; label: string; icon: React.ComponentType<{ size?: number }> }[] = [
@@ -286,8 +288,6 @@ const UnifiedPanel: React.FC<UnifiedPanelProps> = ({
         onTabChange,
     });
 
-    // Theme Helper
-    // const isDaylight = theme.name === 'Daylight Default'; // Deprecated
     const isCover = currentTab === 'cover';
     const like: SongLike = { isLiked, onLike, disabled: likeDisabled, disabledReason: likeDisabledReason };
     const handleNavigateHome = () => {
@@ -348,6 +348,7 @@ const UnifiedPanel: React.FC<UnifiedPanelProps> = ({
                             onToggle();
                         }}
                         onCopySongInfoSuccess={onCopySongInfoSuccess}
+                        onEditLocalSongInfo={editableLocalSongId ? () => openLocalSongEditor(editableLocalSongId) : undefined}
                     />
                     <SongActions
                         like={like}

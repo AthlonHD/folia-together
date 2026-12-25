@@ -46,6 +46,7 @@ const O = {
     autoSkipUnplayable: option(BEHAVIOR, 'autoSkipUnplayable', 'options.autoSkipUnplayable'),
     heartbeatInterval: option(BEHAVIOR, 'heartbeatInterval', 'options.heartbeatInterval'),
     shuffleRoundNoRepeat: option(BEHAVIOR, 'shuffleRoundNoRepeat', 'options.shuffleRoundNoRepeat'),
+    trackClickFilteredQueue: option(BEHAVIOR, 'trackClickFilteredQueue', 'options.trackClickFilteredQueue'),
     preventSleep: option(BEHAVIOR, 'preventDisplaySleepDuringPlayback', 'options.preventDisplaySleepDuringPlayback', { electronOnly: true }),
     voiceInputPause: option(BEHAVIOR, 'voiceInputPause', 'options.voiceInputPause', { electronOnly: true, available: () => runsOnWindows() }),
 };
@@ -88,12 +89,14 @@ const PlaybackPage: React.FC = () => {
         heartbeatInterval: state.heartbeatInterval,
         setHeartbeatInterval: state.handleSetHeartbeatInterval,
         shuffleRoundNoRepeat: state.shuffleRoundNoRepeat,
+        trackClickFilteredQueue: state.trackClickPlaysFilteredOnly,
         setMediaCache: state.handleToggleMediaCache,
         setFade: state.handleTogglePlaybackFade,
         setTranscode: state.handleToggleTranscodeFallback,
         setQueueBehavior: state.handleSetQueueAddBehavior,
         setAutoSkipUnplayable: state.handleToggleAutoSkipUnplayable,
         setShuffleRoundNoRepeat: state.handleToggleShuffleRoundNoRepeat,
+        setTrackClickFilteredQueue: state.handleToggleTrackClickPlaysFilteredOnly,
     })));
     // With pass-through on, the sound is made by the separate player: the web player's output device, ReplayGain and fade do nothing to it.
     const passthroughOn = usePassthroughSettingsStore(state => isPassthroughRequested(state.passthroughEnabled));
@@ -262,6 +265,9 @@ const PlaybackPage: React.FC = () => {
                 </Row>
                 <Row option={O.shuffleRoundNoRepeat} note={t('options.shuffleRoundNoRepeatDesc')}>
                     <Toggle checked={audio.shuffleRoundNoRepeat} onChange={audio.setShuffleRoundNoRepeat} />
+                </Row>
+                <Row option={O.trackClickFilteredQueue} note={t('options.trackClickFilteredQueueDesc')}>
+                    <Toggle checked={audio.trackClickFilteredQueue} onChange={audio.setTrackClickFilteredQueue} />
                 </Row>
                 {isElectron && (
                     <Row option={O.preventSleep} hint={t('options.preventDisplaySleepDuringPlaybackDesc')}>

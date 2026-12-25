@@ -6,6 +6,7 @@ const { createSpotifyFileLookup } = require('./fileLookup.cjs');
 const { SpotifyError, describeError, lineReason, plainWords, spotifyError, statusError, toErrorResult } = require('./errors.cjs');
 const { createSpotifySessionRepository, publicAccountId } = require('./session.cjs');
 const { createSpotifySignIn } = require('./signIn.cjs');
+const { createSpotifyConnect } = require('./connect.cjs');
 const { createSoloist } = require('./soloist.cjs');
 
 // sources/spotify/main/spotifyApiBridge.cjs
@@ -21,7 +22,7 @@ const SPOTIFY_OPERATIONS = Object.freeze([
   'audio_keep', 'audio_probe', 'library', 'playlist_edit', 'playlist_create', 'playback_mode',
   'soloist_state', 'soloist_pick', 'soloist_key', 'soloist_restart', 'soloist_open',
   'soloist_play', 'soloist_pause', 'soloist_resume', 'soloist_seek', 'soloist_volume', 'soloist_status',
-  'soloist_repeat',
+  'soloist_repeat', 'connect_report', 'connect_state', 'connect_enabled',
 ]);
 // How Spotify plays here: 'standard' (librespot, in this process, audio.cjs) or 'soloist' (Spotify's
 // own Soloist program on this computer, soloist.cjs), for accounts Spotify gives no audio key. The
@@ -120,6 +121,7 @@ function createSpotifyApiBridge({
   loadLibrespot, audioUrl, onRenewing = () => {},
   audioDirectory, onAudioKept, playbackProxy, wait = ms => new Promise(resolve => { setTimeout(resolve, ms); }),
   soloistPaths, chooseSoloistFile, soloist: givenSoloist, onSoloistActive, onProcessExit,
+  onConnectCommand, resolveProxy,
 }) {
   const repo = createSpotifySessionRepository({ store, safeStorage, log, warn });
   const soloist = givenSoloist ?? (soloistPaths
@@ -129,10 +131,13 @@ function createSpotifyApiBridge({
       ...(onProcessExit ? { onProcessExit } : {}),
     })
     : null);
+  let connectEnabled = false;
   const playbackMode = () => (soloist && store.get(PLAYBACK_KEY) === 'soloist' ? 'soloist' : 'standard');
   const setPlaybackMode = mode => {
     if (!PLAYBACK_MODES.includes(mode) || (mode === 'soloist' && !soloist) || mode === playbackMode()) return;
     store.set(PLAYBACK_KEY, mode);
+    if (mode === 'soloist') connect.stop();
+    else if (connectEnabled && repo.get()) connect.start();
     log(`[Spotify] Plays through ${mode === 'soloist' ? 'Soloist' : 'the standard way'} from now on`);
   };
   // The way to play picked with a sign-in, kept until Spotify approves it.
@@ -169,6 +174,7 @@ function createSpotifyApiBridge({
       if (error instanceof SpotifyError && error.code === 'auth-required' && repo.get()?.credentials.refresh_token === token) {
         repo.clear();
         audio.clear();
+        connect.stop();
         warn('[Spotify] Spotify no longer accepts the stored sign-in; it was removed');
       }
       throw error;
@@ -321,6 +327,17 @@ function createSpotifyApiBridge({
     // Desktop leaves this out and gets folia-mod (audio.cjs). The stage relay passes its own folia-spotify address.
     ...(audioUrl ? { audioUrl } : {}),
   });
+  const connect = createSpotifyConnect({
+    accessToken,
+    deviceId,
+    fetch,
+    resolveProxy,
+    isEligible: () => connectEnabled && Boolean(repo.get()) && playbackMode() === 'standard',
+    ...(onConnectCommand ? { onCommand: onConnectCommand } : {}),
+    now,
+    log,
+    warn,
+  });
 
   const handlers = {
     async login_start(params) {
@@ -353,6 +370,8 @@ function createSpotifyApiBridge({
         log(`[Spotify] Signed in (Premium: ${read.premium === undefined ? 'not known yet' : read.premium ? 'yes' : 'no'})`);
         if (signingInWith?.key === params.key) setPlaybackMode(signingInWith.mode);
         signingInWith = null;
+        connect.stop();
+        if (connectEnabled && playbackMode() === 'standard') connect.start();
         return { state: 'confirmed' };
       } catch (error) {
         warn(`[Spotify] The account could not be read after Spotify approved the sign-in: ${describeError(error)}`);
@@ -395,6 +414,7 @@ function createSpotifyApiBridge({
       const saved = repo.get();
       repo.clear();
       audio.clear();
+      connect.stop();
       log(`[Spotify] Signed out${saved ? '' : ' (nobody was signed in)'}`);
       return true;
     },
@@ -612,6 +632,27 @@ function createSpotifyApiBridge({
         lines: lines.map(line => ({ startMs: Number(line?.startTimeMs) || 0, words: String(line?.words ?? '') })),
       };
     },
+
+    // Publishes the renderer's current playback state to Spotify Connect (standard mode only).
+    async connect_report(params) {
+      if (!connectEnabled) return connect.status();
+      connect.report(params);
+      return connect.status();
+    },
+
+    async connect_enabled(params) {
+      connectEnabled = params.enabled === true;
+      if (connectEnabled && playbackMode() === 'standard' && repo.get()) {
+        connect.start();
+      } else {
+        connect.stop();
+      }
+      return connect.status();
+    },
+
+    async connect_state() {
+      return connect.status();
+    },
   };
 
   return {
@@ -668,6 +709,7 @@ function createSpotifyApiBridge({
     dispose() {
       signIn.cancel();
       audio.clear();
+      connect.dispose();
     },
   };
 }

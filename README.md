@@ -32,7 +32,7 @@ Lyrics Reimagined // 辞曲新境 —— 一台机器放歌，一群人遥控
 
 ## 项目简介
 
-Folia 是一个以全屏沉浸式歌词播放为核心的在线音乐播放器（上游项目：[chthollyphile/folia-major](https://github.com/chthollyphile/folia-major)），支持网易云、QQ 音乐、酷狗、Navidrome 和本地音乐库，桌面端还支持波点音乐、YouTube Music、Spotify 和汽水音乐，通过智能歌词匹配、AI 生成配色主题以及多种全屏歌词动画，提供独特的听歌体验。
+Folia 是一个以全屏沉浸式歌词播放为核心的在线音乐播放器（上游项目：[chthollyphile/folia-major](https://github.com/chthollyphile/folia-major)），支持网易云、QQ 音乐、酷狗、Navidrome 和本地音乐库，桌面端还支持波点音乐、YouTube Music 和 Spotify（汽水音乐已随上游退役移除；本 Fork 继续保留内置网易云方案），通过智能歌词匹配、AI 生成配色主题以及多种全屏歌词动画，提供独特的听歌体验。
 
 **本仓库（[AthlonHD/folia-together](https://github.com/AthlonHD/folia-together)）是它的长期维护 Fork**。GitHub 默认分支与开发分支均为 `stage-remote`（`upstream-sync` 只用来对齐上游，不要在上面开发）。在保留上游全部播放与歌词能力的基础上，围绕这些方向做了扩展：
 
@@ -183,7 +183,7 @@ scripts\start-stage.cmd
 在浏览器里直接试用：[folia-ce.cn](https://folia-ce.cn/)
 
 > [!NOTE]
-> 这是社区部署的演示站，仅供体验，部署来源为 [folia-ce/folia-web](https://github.com/folia-ce/folia-web)。它包含社区作者自己的改动，与官方 Web 版并不完全一致；使用中遇到问题请反馈到该社区仓库。长期使用建议下载桌面版或自行部署。
+> 这是社区部署的演示站，仅供体验，部署来源为 [furry-maimai-fork/folia-web](https://github.com/furry-maimai-fork/folia-web)。它包含社区作者自己的改动，与官方 Web 版并不完全一致；使用中遇到问题请反馈到该社区仓库。长期使用建议下载桌面版或自行部署。
 
 ### 演示视频
 
@@ -320,7 +320,7 @@ Folia 提供了可选的官方同步服务端 `sync-server`，用于在多个设
 
 ## 本地音乐与匹配说明
 
-Folia 会读取音频文件元数据、同目录歌词和封面，并可通过网易云、QQ 音乐或酷狗音乐补全歌曲信息。自动匹配按网易云、QQ、酷狗依次回退；匹配不准确时，可以手动选择候选、恢复首次导入的本地信息，或进一步合并、拆分艺术家与专辑实体。
+Folia 会读取音频文件元数据、同目录歌词和封面，并可通过已启用的在线音源（例如 QQ 音乐、酷狗音乐）补全歌曲信息。自动匹配按音源顺序依次回退；匹配不准确时，可以手动选择候选、恢复首次导入的本地信息，或进一步合并、拆分艺术家与专辑实体。
 
 完整的导入、重扫、匹配、实体编辑、歌单、缓存和故障排查说明见 [本地音乐库管理](docs/local-library-management.md)。
 
