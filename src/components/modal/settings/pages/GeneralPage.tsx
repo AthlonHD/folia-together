@@ -1,4 +1,5 @@
 import React from 'react';
+import { runsOnWindows } from '../../../../utils/platform';
 import { RefreshCw } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useShallow } from 'zustand/react/shallow';
@@ -106,7 +107,7 @@ const GeneralPage: React.FC = () => {
             <LayoutModeSection />
 
             {/* 本 Fork:自己的检测更新与更新(问 Fork 的发布页) */}
-            {isElectron && <TogetherUpdateGroup />}
+            {isElectron && runsOnWindows() && <TogetherUpdateGroup />}
 
             {isElectron && (
                 <Group

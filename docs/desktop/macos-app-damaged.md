@@ -1,4 +1,4 @@
-> **Fork 说明**：本文针对[上游](https://github.com/chthollyphile/folia-major/releases)发布的 macOS 桌面版；本 Fork 不发布桌面安装包。
+> **Fork 说明**：本 Fork 仅提供 Apple Silicon 版，下载与校验见[根 README](../../README.md#下载桌面版)。下文针对上游版本。
 
 # macOS 提示：`Folia.app` 显示“应用已损坏”或“无法验证”
 

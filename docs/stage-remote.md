@@ -30,6 +30,8 @@
 
 前端的 `/stage`、`/ncm`、`/qq`、`/kugou` 路径由 Vite 反代到对应服务，对外只需要暴露 3000 一个端口。
 
+Apple Silicon Mac 可从 [together-latest](https://github.com/AthlonHD/folia-together/releases/tag/together-latest) 下载同一提交的 ARM64 DMG，也可按 [本地构建说明](../README.md#macos-本地构建apple-silicon) 生成桌面客户端，再通过「遥控服务器」连接已有服务。DMG 仅安装客户端，服务器另行启动。
+
 ## 一键启动
 
 ```bat

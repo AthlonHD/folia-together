@@ -131,6 +131,10 @@
 - **构建**：`npm run build:audio-helper`（需要 Rust 和 MSVC 生成工具）把 `packaging/windows/audio-helper/` 编成 `build/folia-audio-helper.exe`，`npm run build:electron` 会自动带上并打进安装包的 `resources/`；开发时也可用环境变量 `FOLIA_AUDIO_HELPER_PATH` 指定路径。helper 另有两个命令行：`folia-audio-helper devices`、`folia-audio-helper probe <设备ID>`；`capture` 是开发自检用的录音命令。
 - **代码位置**：`packaging/windows/audio-helper/`（Rust）、`electron/audioHelper/`（主进程）、`src/components/app/passthrough/`（页面 hook）、`src/services/passthrough/`（类型与状态）、`src/stores/usePassthroughSettingsStore.ts`（设置，存储键 `passthrough_*`）。
 
+## 8.1 macOS 桌面测试版
+
+Apple Silicon 版可按 [README](../README.md#macos-本地构建apple-silicon) 在本机生成 ARM64 DMG。支持桌面遥控入口，隐藏 Windows 直通和 Fork 更新设置，启动时跳过 Windows 安装包检查。
+
 ## 9. 桌面版当遥控端（遥控服务器）
 
 桌面版（安装包）自带全套后端、本机播放，**只当遥控端，不能被遥控**：它不开任何端口，也不带 Stage 中继。
@@ -178,7 +182,7 @@
 | 遥控接口 | `server/stage-relay` | 同一个 `electron/stageApi.cjs` | **同一份路由与状态逻辑** |
 | Spotify | `server/stage-relay/spotify.cjs` | `sources/spotify/main/` | 中继直接用音源模组的桥。桌面端音频地址是 `folia-mod://spotify/_media/audio/…`；中继不传这个地址时仍用 `folia-spotify://audio/…` |
 | 酷狗 | `scripts/start-kugou-api.cjs`（库自带的 HTTP 服务 + 一处内存补丁） | `sources/kugou/main/kugouApiBridge.cjs`（进程内、白名单操作、加密会话） | **包同一个，调用方式不同，有意不合并**：桌面版不开端口、只放行白名单操作，服务端的库只绑本机、前面有中继 |
-| 版本与更新 | 从仓库 `git pull`（`start-stage.cmd --auto-update`） | 从同一个提交构建的安装包（应用内更新） | 同一个提交，见第 10 节 |
+| 版本与更新 | 从仓库 `git pull`（`start-stage.cmd --auto-update`） | 从同一个提交构建的安装包（Windows 应用内更新，Mac 手动更新） | 同一个提交，见第 10 节 |
 | 音乐 MCP | 无 | `electron/mcp/` + `src/components/app/musicMcp/` | **仅桌面**（loopback，不经中继） |
 
 只在一边的功能（有意）：桌面版有直通播放、**Folia DJ Mix**、遥控窗口、检测更新、本地文件与登录窗口、壁纸、**音乐 MCP**；网页版有中继、Host 页、手机遥控。DJ Mix 需要读到音频做分析，网页版没有这一项。
@@ -189,13 +193,15 @@
 
 ## 10. 安装包自动发布
 
-每次推送到 `stage-remote`，GitHub Actions（`.github/workflows/together-installer.yml`）都会在 `windows-latest` 上构建一个新的 Windows 安装包（先 `npm run sources:build` 把音源编进 `dist-mods/`，再打包含直通播放器、分析模型的包），发布到名为 **together-latest** 的滚动预发布页，文件名 `Folia-Together-v<Fork 版本>-<提交>-Setup.exe`；同时留一份 14 天的工作流产物。发布页始终只有最新的那一个。同一页还有免安装的便携版（文件名 `…-Portable.exe`，同样带 `.sha256`）：数据放在 exe 旁的 `FoliaData`（electron-builder 的 `portable` 目标设置 `PORTABLE_EXECUTABLE_DIR`，`electron/main.cjs` 据此改 userData），更新时下载新的便携文件放到旁边。
+每次推送到 `stage-remote`，`.github/workflows/together-installer.yml` 并行构建 Windows x64 和 macOS ARM64。两个任务各保留 14 天的工作流产物。发布任务核对三个包的版本、提交短哈希和 SHA-256，全部通过后才替换 **together-latest**。文件名见 [下载桌面版](../README.md#下载桌面版)。Mac 版未公证，手动下载更新。
+
+同一页还有免安装的便携版（文件名 `…-Portable.exe`，同样带 `.sha256`）：数据放在 exe 旁的 `FoliaData`（electron-builder 的 `portable` 目标设置 `PORTABLE_EXECUTABLE_DIR`，`electron/main.cjs` 据此改 userData），更新时下载新的便携文件放到旁边。
 
 - 安装包没有数字签名（Windows 会弹 SmartScreen）；同时发布一个 `.sha256` 文件，更新时用来校验。
 - **不用上游的更新通道**：`package.json` 的 `foliaReleaseChannel` 是 `internal`。否则安装版会去检查上游 `chthollyphile/folia-major` 的发布并提示更新成上游版本，Fork 的功能就没了。
-- **自己的检测更新与更新**（设置 → 通用 → 本 Fork 更新，启动后也会检查一次，可关）：问发布页 `together-latest`，用 GitHub 的 compare 接口判断它是否比本构建的提交新；有新版就下载安装包、校验 SHA-256、退出本应用并运行安装程序（Windows 的安装版，开发运行不检查）。下载地址由主进程从 GitHub 的答复里取，必须是本仓库的发布文件，页面只能「检查」和「安装上次找到的那个」。代码在 `electron/togetherUpdate/`。
+- **Windows 更新检查与安装**（设置 → 通用 → 本 Fork 更新，启动后也会检查一次，可关）：问发布页 `together-latest`，用 GitHub 的 compare 接口判断它是否比本构建的提交新；有新版就下载安装包、校验 SHA-256、退出本应用并运行安装程序（Windows 的安装版，开发运行不检查）。下载地址由主进程从 GitHub 的答复里取，必须是本仓库的发布文件，页面只能「检查」和「安装上次找到的那个」。代码在 `electron/togetherUpdate/`。
 - **服务端与客户端怎么保持同一份代码**：一次推送，两边都跟上，都出自同一个提交。
-  - 客户端：CI 从这个提交构建安装包，应用里检测更新、一键安装（上面）。
+  - 客户端：CI 从这个提交构建安装包，Windows 版应用内更新，Mac 版手动下载。
   - 服务端：`scripts\start-stage.cmd --auto-update` 启动后，每 5 分钟（环境变量 `STAGE_AUTO_UPDATE_MINUTES` 可改）问 GitHub 这个分支有没有新提交；有就快进合并、依赖变了就 `npm ci`、重启全部服务。工作区有未提交的改动时不会合并，只打一行说明；检出里的提交变了（本机提交）而服务还在跑旧的，也会重启。手机、浏览器和 Host 页用的是服务端的页面，所以服务端更新后它们自动是新的。
   - 不强行一致也能用：遥控窗口打开的是服务器自己的页面，遥控协议永远和服务器同版；本机播放、直通、各平台后端都在客户端本地。设置 → 播放控制 → 遥控服务器里会显示服务器的版本（中继的公开接口 `/stage/version`），和本应用不同时标成警告。
 - 连续推送会排队，不会中途打断发布。

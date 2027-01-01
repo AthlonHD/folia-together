@@ -16,7 +16,7 @@ export function useTogetherUpdateCheck() {
 
     useEffect(() => {
         const api = window.electron?.togetherUpdate;
-        if (!api || !enabled) return;
+        if (!api || !enabled || window.electron?.platform !== 'win32') return;
         const timer = window.setTimeout(() => {
             void api.check(getBuildCommit()).then(result => {
                 if (result.status === 'available') {

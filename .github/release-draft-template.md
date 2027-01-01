@@ -4,7 +4,6 @@
 
 - Windows：[Folia-Setup-{{VERSION}}.exe](https://github.com/{{REPOSITORY}}/releases/download/{{TAG}}/Folia-Setup-{{VERSION}}.exe)
 - macOS（Apple Silicon）：[Folia-{{VERSION}}-arm64.dmg](https://github.com/{{REPOSITORY}}/releases/download/{{TAG}}/Folia-{{VERSION}}-arm64.dmg)
-- macOS（Intel）：[Folia-{{VERSION}}-x64.dmg](https://github.com/{{REPOSITORY}}/releases/download/{{TAG}}/Folia-{{VERSION}}-x64.dmg)
 - Arch Linux / Manjaro：通过 AUR 安装 `yay -S folia-major-bin`
 - Debian / Ubuntu（x64）：[folia-major-{{VERSION}}-linux-amd64.deb](https://github.com/{{REPOSITORY}}/releases/download/{{TAG}}/folia-major-{{VERSION}}-linux-amd64.deb)
 - Fedora / openSUSE（x64）：[folia-major-{{VERSION}}-linux-x86_64.rpm](https://github.com/{{REPOSITORY}}/releases/download/{{TAG}}/folia-major-{{VERSION}}-linux-x86_64.rpm)

@@ -15,6 +15,9 @@
 
 ## 未发布
 
+- 并入上游 main 至 345a61e5d（v0.8.6），保留 Fork 的更新通道和遥控测试配置。
+- 新增 Apple Silicon DMG，与 Windows 安装包、便携版及各自的 SHA-256 一起发布到 together-latest。Mac 版手动更新。
+
 - 直通准备或接管声音时暂停上游分轨调音台并显示原因，回退普通播放后恢复，避免无效的 GPU 分轨与错误就绪提示。
 
 - **Folia DJ Mix（桌面端）**：混音过渡增加第三种模式。曲中按乐句重叠，不拉伸当前这首；速度对不上时保留大约 12 秒的淡入淡出，两首都很燥时淡出更明显。与直通互斥。Apple Music 伴随播放和 Spotify Soloist 不能进。说明见 [docs/dj-mix.md](docs/dj-mix.md)。尚未随 Fork 版本号发布。

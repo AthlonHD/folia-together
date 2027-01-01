@@ -1,7 +1,6 @@
 name: Together Installer
 
-# 每次推送到 stage-remote,都在 GitHub 上生成一个新版的 Windows 安装包(滚动发布 together-latest,始终是最新的那一个)。
-# 安装包没有数字签名。安装版不使用上游的更新通道(package.json 的 foliaReleaseChannel 是 internal),用自己的检测更新:问这个发布页,比本构建新就下载、校验 SHA-256、运行安装包。
+# 两个平台都成功且校验通过后，才替换 together-latest。Windows 更新器依赖现有 exe 命名。
 
 on:
   push:
@@ -14,7 +13,7 @@ concurrency:
   cancel-in-progress: false
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   windows-installer:
@@ -107,6 +106,74 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+  macos-installer:
+    name: Build the Apple Silicon DMG
+    runs-on: macos-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install dependencies on Apple Silicon
+        run: |
+          test "$(uname -m)" = arm64
+          npm ci
+      - name: Cache ARM64 MNN runtime
+        uses: actions/cache@v4
+        with:
+          path: |
+            build/.mnn-src
+            build/mnn
+          key: mnn-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('build/buildMnnRuntime.mjs', 'native/folia-mnn/**') }}
+      - name: Build and verify the DMG
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: |
+          set -euo pipefail
+          npm run build:mac:arm64
+          test "$(lipo -archs release/mac-arm64/Folia.app/Contents/MacOS/Folia)" = arm64
+          VERSION="$(tr -d '[:space:]' < FORK_VERSION)"
+          cd release
+          DMG="Folia-Together-v${VERSION}-${GITHUB_SHA::7}-macOS-arm64.dmg"
+          mv Folia-*-arm64.dmg "$DMG"
+          hdiutil verify "$DMG"
+          shasum -a 256 "$DMG" > "$DMG.sha256"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: Folia-Together-macOS-arm64
+          path: |
+            release/Folia-Together-*-macOS-arm64.dmg
+            release/Folia-Together-*-macOS-arm64.dmg.sha256
+          if-no-files-found: error
+          retention-days: 14
+
+  publish:
+    needs: [windows-installer, macos-installer]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: Folia-Together-*
+          merge-multiple: true
+          path: release
+      - name: Verify installers from the same commit
+        run: |
+          set -euo pipefail
+          VERSION="$(tr -d '[:space:]' < FORK_VERSION)"
+          cd release
+          for suffix in Setup.exe Portable.exe macOS-arm64.dmg; do
+            file="Folia-Together-v${VERSION}-${GITHUB_SHA::7}-$suffix"
+            test -s "$file"
+            expected="$(awk 'NR == 1 {print $1}' "$file.sha256")"
+            actual="$(sha256sum "$file" | awk '{print $1}')"
+            test "$actual" = "$expected"
+          done
+
       - name: Publish the rolling release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -117,13 +184,14 @@ jobs:
           SUBJECT="$(git log -1 --pretty=%s)"
           PUBLISHED_AT="$(date -u '+%Y-%m-%d %H:%M:%S UTC')"
           {
-            echo "最新一次推送到 ${GITHUB_REF_NAME} 生成的 Windows 安装包(每次推送都会替换成新的)。"
+            echo "最新一次推送到 ${GITHUB_REF_NAME} 生成的 Windows 和 macOS 安装包(每次推送都会替换成新的)。"
             echo
             echo "提交:${SUBJECT}"
             echo "来源:https://github.com/${GITHUB_REPOSITORY}/commit/${GITHUB_SHA}"
             echo "生成时间:${PUBLISHED_AT}"
             echo
-            echo "安装包没有数字签名,Windows 会弹 SmartScreen,点「更多信息 → 仍要运行」。应用内「设置 → 通用 → 本 Fork 更新」可以检查并安装新版,也可以回到这里手动下载。"
+            echo "macOS 仅支持 Apple Silicon，DMG 未公证，请手动下载更新。"
+            echo "Windows 安装包没有数字签名,Windows 会弹 SmartScreen,点「更多信息 → 仍要运行」。应用内「设置 → 通用 → 本 Fork 更新」可以检查并安装新版,也可以回到这里手动下载。"
           } > release-notes.md
           # A failure is written out as an annotation: anyone can read it from the run page and the API without signing in.
           NL=$'\n'
@@ -134,6 +202,8 @@ jobs:
             release/Folia-Together-*-Setup.exe.sha256 \
             release/Folia-Together-*-Portable.exe \
             release/Folia-Together-*-Portable.exe.sha256 \
+            release/Folia-Together-*-macOS-arm64.dmg \
+            release/Folia-Together-*-macOS-arm64.dmg.sha256 \
             --repo "${GITHUB_REPOSITORY}" \
             --title "Folia Together - latest build" \
             --notes-file release-notes.md \

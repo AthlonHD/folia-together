@@ -18,7 +18,7 @@ Lyrics Reimagined // 辞曲新境 —— 一台机器放歌，一群人遥控
 ·
 [本 Fork 的功能与修复](docs/fork-features.md)
 ·
-[下载桌面版](#下载桌面版windows)
+[下载桌面版](#下载桌面版)
 ·
 [部署与启动](#部署与启动)
 ·
@@ -89,7 +89,7 @@ Folia 是一个以全屏沉浸式歌词播放为核心的在线音乐播放器�
 | **Hi-Fi 直通（桌面版，重点）** | 自研 WASAPI helper（与上游 mpv HiFi 不同）：独占 / 共享、整数倍优先重采样、真实链路读数、边下边放；可覆盖在线等更多音源。对照见 [Hi-Fi 直通](docs/hifi.md#与上游-mpv-hifi-的关系)。 |
 | **Folia DJ Mix（桌面端，重点）** | 曲中乐句重叠切歌。对拍时低音换手；对不上速度时保留长叠化。与直通互斥。详见 [Folia DJ Mix](docs/dj-mix.md)。 |
 | **桌面音乐 MCP（重点）** | 本机 Agent 经 `127.0.0.1:38451/mcp` 读多平台资料、建单与控播；设置里开关并复制配置。详见上方重点节与 [music-mcp.md](docs/music-mcp.md)。 |
-| 桌面版 | 自己的 Windows 安装包与免安装便携版（每次推送由 GitHub Actions 构建）、自己的检测更新、桌面版当遥控端（打开服务器的遥控页）、Spotify / YouTube Music 代理设置。 |
+| 桌面版 | Windows 安装包、便携版和 Apple Silicon DMG（每次推送由 GitHub Actions 构建）、Windows 检测更新、桌面版当遥控端（打开服务器的遥控页）、Spotify / YouTube Music 代理设置。 |
 | 服务器播放 + 多人遥控 | Host 页在服务器上出声，其他人用网址遥控；访问令牌鉴权与限流；遥控端可切回「本机播放」，账号与队列互相独立；可浏览 Host 本地曲库；Host 防后台卡顿。详见 [Stage Remote 使用文档](docs/stage-remote.md)。 |
 | 多平台 | 接入 QQ 音乐、酷狗；网页版也能用 Spotify（桥在服务器上，需会员，登录在服务器上做一次）；多平台歌可混排进同一队列，切换平台不清队列；混排时播放条与队列列表标出平台；搜索按平台分标签；「+」选歌单跟随歌曲所属平台；启动默认平台按 网易云 > QQ > 酷狗 选第一个已登录的。 |
 | 手机适配 | 独立的手机布局：设备自动判断（可在设置里手动指定）、底部迷你播放器与展开控制条、竖向列表的歌单 / 专辑 / 歌手页、统一避让防遮挡。电脑界面不受影响。 |
@@ -100,21 +100,34 @@ Folia 是一个以全屏沉浸式歌词播放为核心的在线音乐播放器�
 
 逐条清单、已知限制和维护约定见 [Fork 功能与修复清单](docs/fork-features.md)；Fork 有自己的版本号（当前 `FORK_VERSION`），各版本变更见 [Fork 更新日志](FORK_CHANGELOG.md)。
 
-## 下载桌面版（Windows）
+## 下载桌面版
 
-每次推送到 `stage-remote`，GitHub Actions 都会构建新的 Windows 包，发布到 [together-latest 发布页](https://github.com/AthlonHD/folia-together/releases/tag/together-latest)（始终只有最新的一份）：
+每次推送到 `stage-remote`，GitHub Actions 都会并行构建 Windows x64 和 macOS ARM64 包。两端都成功并通过校验后，统一发布到 [together-latest 发布页](https://github.com/AthlonHD/folia-together/releases/tag/together-latest)（始终只有最新的一份）：
 
 | 文件 | 说明 |
 | --- | --- |
 | `Folia-Together-v<版本>-<提交>-Setup.exe` | 安装包 |
 | `Folia-Together-v<版本>-<提交>-Portable.exe` | 免安装便携版：设置、登录、缓存都在 exe 旁的 `FoliaData` 里，整个文件夹拷走即带走全部数据 |
+| `Folia-Together-v<版本>-<提交>-macOS-arm64.dmg` | Apple Silicon Mac，打开后拖入「应用程序」。未公证，更新时手动下载新版。参见 [macOS 打开提示](docs/desktop/macos-app-damaged.md) |
 | 各文件的 `.sha256` | 更新时用来校验 |
 
+- 在 Mac 上用 `shasum -a 256 -c 文件名.dmg.sha256` 校验同目录的 DMG。
 - 没有数字签名，Windows 会弹 SmartScreen，点「更多信息 → 仍要运行」。装了卡巴斯基时，页面进程可能被「系统监控」拦住，窗口是黑的并弹出崩溃提示。把 `Folia.exe` 加进「受信任的应用程序」并勾选「不监控应用程序活动」，然后退出再打开。只改信任组不够。上游对官方包的说明见 [#1346](https://github.com/chthollyphile/folia-major/issues/1346)。
-- 应用内「设置 → 通用 → 本 Fork 更新」检查并安装新版（便携版会下载新的便携文件放到旁边）。**不会**去检查上游的更新。
+- Windows 应用内「设置 → 通用 → 本 Fork 更新」检查并安装新版（便携版会下载新的便携文件放到旁边）。**不会**去检查上游的更新。
 - 桌面版自带全套后端和本机播放，**只当遥控端、不能被遥控**：在「设置 → 播放控制 → 遥控服务器」填服务器地址和令牌，即可打开服务器的遥控页。
 - 直通模式用法见 [Hi-Fi 直通](docs/hifi.md)。DJ Mix 见 [Folia DJ Mix](docs/dj-mix.md)；直通开着时不要同时开混音过渡。
 - 本机 Agent 可接音乐 MCP（设置 → 连接与集成 → 音乐 MCP；默认 `http://127.0.0.1:38451/mcp`）。启用、工具与安全边界见 [桌面音乐 MCP](docs/music-mcp.md)。
+
+## macOS 本地构建（Apple Silicon）
+
+在 Apple Silicon Mac 上准备 Node.js 24、npm、Xcode 命令行工具和 CMake 3.24 或更高版本。在仓库根目录运行以下命令。
+
+```sh
+npm ci
+CSC_IDENTITY_AUTO_DISCOVERY=false npm run build:mac:arm64
+```
+
+首次构建会下载 Electron、模型和原生依赖，并编译 MNN。打开 `release/` 中的 ARM64 DMG，将 Folia 拖到「应用程序」。这是未公证的本地测试包，也可以从滚动发布页下载新版。Windows 的 WASAPI 直通和安装包更新功能在 Mac 上不可用。
 
 ## 部署与启动（服务端）
 

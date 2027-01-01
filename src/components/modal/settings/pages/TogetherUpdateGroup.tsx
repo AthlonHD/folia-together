@@ -1,3 +1,4 @@
+import { runsOnWindows } from '../../../../utils/platform';
 import React, { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { getBuildCommit } from '../../../app/togetherUpdate/buildCommit';
@@ -12,13 +13,13 @@ import { Button, Group, Progress, Row, Status, Toggle, Value, option, type Setti
 export const TOGETHER_UPDATE: SettingsGroupDef = {
     id: 'togetherUpdate',
     titleKey: 'togetherUpdate.groupTitle',
-    electronOnly: true,
+    electronOnly: true, available: runsOnWindows,
 };
 
 export const TOGETHER_UPDATE_OPTIONS = {
-    version: option(TOGETHER_UPDATE, 'togetherUpdateVersion', 'togetherUpdate.version', { electronOnly: true }),
-    check: option(TOGETHER_UPDATE, 'togetherUpdateCheck', 'togetherUpdate.check', { electronOnly: true }),
-    auto: option(TOGETHER_UPDATE, 'togetherUpdateAuto', 'togetherUpdate.autoCheck', { electronOnly: true }),
+    version: option(TOGETHER_UPDATE, 'togetherUpdateVersion', 'togetherUpdate.version', { electronOnly: true, available: runsOnWindows }),
+    check: option(TOGETHER_UPDATE, 'togetherUpdateCheck', 'togetherUpdate.check', { electronOnly: true, available: runsOnWindows }),
+    auto: option(TOGETHER_UPDATE, 'togetherUpdateAuto', 'togetherUpdate.autoCheck', { electronOnly: true, available: runsOnWindows }),
 };
 
 const O = TOGETHER_UPDATE_OPTIONS;
