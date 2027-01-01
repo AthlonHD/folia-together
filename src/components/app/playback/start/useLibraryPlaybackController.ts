@@ -1222,10 +1222,10 @@ export function useLibraryPlaybackController({
     ]);
 
     const handleUpdateLocalLyrics = useCallback(async (content: string, isTranslation: boolean, fileName?: string) => {
-        if (!isLocalPlaybackSong(currentSong)) return;
+        if (!isLocalPlaybackSong(currentSong)) return false;
 
         const localData = await resolveLatestLocalSongRecord(currentSong);
-        if (!localData) return;
+        if (!localData) return false;
 
         const updatedLocalSong = applyUploadedLocalLyrics(localData, { content, isTranslation, fileName });
         // A lyric search under way for the song counts no miss once it ends: the lyrics came after it began.
@@ -1241,9 +1241,11 @@ export function useLibraryPlaybackController({
                 void onPlayLocalSong(updatedLocalSong, localSongs, { unifiedQueue: usePlaybackStore.getState().playQueue });
             }
             setStatusMsg({ type: 'success', text: isTranslation ? 'Translation lyrics updated' : 'Lyrics updated' });
+            return true;
         } catch (error) {
             console.error('Failed to save local lyrics', error);
             setStatusMsg({ type: 'error', text: 'Failed to save lyrics' });
+            return false;
         }
     }, [currentSong, loadLocalSongs, localSongs, onPlayLocalSong, resolveLatestLocalSongRecord, setStatusMsg]);
 
@@ -1373,7 +1375,7 @@ export function useLibraryPlaybackController({
 
     const handleImportOnlineLyrics = useCallback(async (content: string, fileName: string) => {
         if (!currentSong || isStagePlaybackSong(currentSong) || isLocalPlaybackSong(currentSong) || isNavidromePlaybackSong(currentSong)) {
-            return;
+            return false;
         }
 
         try {
@@ -1384,7 +1386,8 @@ export function useLibraryPlaybackController({
                     lrcContent: content,
                     formatHint: resolveExplicitFileTimedLyricFormat(fileName),
                 });
-            const previousState = await loadOnlineLyricsState(currentSong);
+            if (!importedLyrics) throw new Error('Lyric file could not be parsed');
+            const previousState = await loadOnlineLyricsState(currentSong, { forUpdate: true });
             const nextState: OnlineLyricsState = {
                 lyricsSource: 'imported',
                 importedLyrics,
@@ -1396,7 +1399,7 @@ export function useLibraryPlaybackController({
                 matchedLyricsSource: previousState?.matchedLyricsSource,
                 matchedLyricsProviderPlatform: previousState?.matchedLyricsProviderPlatform,
             };
-            await saveOnlineLyricsState(currentSong, nextState);
+            await saveOnlineLyricsState(currentSong, nextState, { requireSuccess: true });
 
             if (isStillPlaying(currentSong)) {
                 const updatedSong = { ...currentSong, onlineLyricsState: nextState };
@@ -1408,9 +1411,11 @@ export function useLibraryPlaybackController({
                 await persistLastPlaybackCache(updatedSong, playQueue);
             }
             setStatusMsg({ type: 'success', text: 'Lyrics updated' });
+            return true;
         } catch (error) {
             console.error('Failed to import online lyrics', error);
             setStatusMsg({ type: 'error', text: 'Failed to save lyrics' });
+            return false;
         }
     }, [currentSong, persistLastPlaybackCache, playQueue, setCurrentLineIndex, setCurrentSong, setLyrics, setStatusMsg]);
 

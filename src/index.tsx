@@ -30,6 +30,13 @@ installGlobalVisualizerFrameRateLimiter();
 // 把当前布局(手机 / 电脑)和设备方向写到 <html> 的 data-layout / data-orientation 上,先于应用渲染。
 installLayoutAttributes();
 
-void import('./bootstrap');
+const page = new URLSearchParams(window.location.search);
+if (page.has('fiaEditor')) {
+    void import('./components/fiaEditor/standalone');
+} else if (page.has('contributors')) {
+    void import('./components/contributors/standalone');
+} else {
+    void import('./bootstrap');
+}
 // window.__foliaDev and the ?skipStartup / ?mockSong launch flags (src/dev/devLaunchFlags.ts).
 if (import.meta.env.DEV) void import('./dev/devTools');

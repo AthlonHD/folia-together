@@ -4,12 +4,22 @@
 // 也就是“动作的先后顺序会改变结果”的代码。这类代码的毛病出在作者没想到的交错上，单测只走想到的几条顺序。
 // 新写或大改这样的模块时，在同一个 PR 里加模型并登记在这里；`invariants` 写模型保证了什么，审查时对着看够不够。
 // 日常改动跑 `npm run test:formal:changed`（`module` 改了对应模型一定跑，补上 vi.mock、createRequire 这类模块图看不到的依赖），
-// 提交 PR 前或改了共用部分跑全量 `npm run test:formal`；CI 跑全量。
+// 改了共用部分跑全量 `npm run test:formal`；PR 按影响范围选测，main 跑全量。
 
 /** @typedef {{ module: string, model: string, invariants: string }} FormalModelEntry */
 
 /** @type {FormalModelEntry[]} */
 export const FORMAL_MODELS = [
+    {
+        module: 'src/components/visualizer/monet/monetPortraitCrossfade.ts',
+        model: 'test/formal/monetPortraitCrossfade.model.test.ts',
+        invariants: '第一张图和保底图不等播放继续才能显示。连续切歌和取消交接时保留可回退的底图，完成交接后显示目标封面。过期回收不误删新图，图层数有上限，停止切歌后最终只剩当前封面。',
+    },
+    {
+        module: 'src/components/fiaEditor/timing.ts',
+        model: 'test/formal/fiaTiming.model.test.ts',
+        invariants: '连续三词中间词任意裁剪、平移，共用边界不分离，外围不动，每词至少一毫秒，平移保持时长',
+    },
     {
         module: 'src/stores/useWallHandoffStore.ts',
         model: 'test/formal/wallHandoffStore.model.test.ts',
@@ -119,6 +129,11 @@ export const FORMAL_MODELS = [
         module: 'src/services/localLyricsMatch.ts',
         model: 'test/formal/localLyricSearchStop.model.test.ts',
         invariants: '同上：播放匹配和预匹配按解除代数、问了哪些来源和已记过的搜索判断这次没搜到算不算数',
+    },
+    {
+        module: 'src/components/visualizer/monet/monetPortraitLoader.ts',
+        model: 'test/formal/monetPortraitLoader.model.test.ts',
+        invariants: '莫奈网络封面解码成功，或解码拒绝但图片加载成功时只交付一次。旧请求晚到不改结果，取消后不再交付或重试。连续失败最多重试两次，最终只报一次失败。结果返回或取消后不留图片监听和计时器。',
     },
     {
         module: 'src/components/visualizer/tune/mood.ts',
